@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Results</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2em; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 8px; }
+        .summary { background: #f8f9fa; border: 1px solid #eee; padding: 12px; margin-bottom: 1.5em; border-radius: 6px; }
+        .kept { color: #28a745; font-weight: 500; }
+        .moved { color: #007acc; }
+    </style>
+</head>
+<body>
+    <h1>Duplicate Removal Results</h1>
+    <a href="/">&larr; Back</a>
+    <div class="summary">
+      <b>Total duplicate groups:</b> {{ results|length }}<br>
+      <b>Total files moved:</b> {{ results|map(attribute='moved')|map('length')|sum }}<br>
+      <b>Total bytes moved:</b> {{ '{:,}'.format(total_bytes) }} bytes ({{ (total_bytes/1024/1024)|round(2) }} MB)
+    </div>
+    <table>
+      <tr><th>Kept File (Original)</th><th>Moved Duplicate(s) &rarr; New Location</th></tr>
+      {% for group in results %}
+      <tr>
+        <td class="kept">{{ group.kept }}</td>
+        <td>
+          <ul style="margin:0;padding-left:1.2em;">
+          {% for m in group.moved %}
+            <li class="moved">{{ m.src }} &rarr; {{ m.dest }} {% if m.bytes %}({{ m.bytes }} bytes){% endif %}</li>
+          {% endfor %}
+          </ul>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    <div style="margin-top:2em;color:#888;font-size:0.97em;">
+      <b>Note:</b> Duplicates were <b>moved</b> (not deleted) to <b>{{ move_to_folder }}</b>.<br>
+      You can review, restore, or permanently delete them from that folder.
+    </div>
+</body>
+</html>
