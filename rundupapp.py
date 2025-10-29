@@ -6,7 +6,17 @@ from collections import defaultdict
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'  # Replace with a secure key in production
 
-def remove_duplicates(scan_folder, exclusion_folders, temp_folder, criteria, scan_type):
+def remove_duplicates(scan_folder, exclusion_folders, temp_folder, criteria, scan_type, omit_system):
+    # System/program folders to omit
+    system_dirs = [
+        os.environ.get('SystemRoot', r'C:\Windows'),
+        r'C:\Program Files',
+        r'C:\Program Files (x86)',
+        os.path.expandvars(r'%APPDATA%'),
+        os.path.expandvars(r'%LOCALAPPDATA%'),
+        os.path.expandvars(r'%PROGRAMDATA%'),
+        r'C:\Windows\System32',
+    ]
     results = []
     total_bytes = 0
     os.makedirs(temp_folder, exist_ok=True)
@@ -23,6 +33,19 @@ def remove_duplicates(scan_folder, exclusion_folders, temp_folder, criteria, sca
             # Skip files in any exclusion folder
             if any(os.path.commonpath([file_path, excl]) == excl for excl in exclusion_folders):
                 continue
+            # Omit system/program files if requested
+            if omit_system:
+                for sysdir in system_dirs:
+                    if sysdir and os.path.commonpath([file_path, sysdir]) == sysdir:
+                        continue
+                # Also skip hidden/system files (Windows)
+                try:
+                    import ctypes
+                    attrs = ctypes.windll.kernel32.GetFileAttributesW(file_path)
+                    if attrs != -1 and (attrs & 2 or attrs & 4):  # FILE_ATTRIBUTE_HIDDEN or SYSTEM
+                        continue
+                except Exception:
+                    pass
             # Filter by scan_type
             if scan_type == 'pictures' and ext not in image_exts:
                 continue
@@ -74,11 +97,12 @@ def index():
     if request.method == 'POST':
         scan_folder = request.form['scan_folder']
         exclusion_folders = request.form.get('exclusion_folders', '')
-        move_to_folder = request.form.get('move_to_folder', r'C:\FilesTemp')
+        move_to_folder = request.form.get('move_to_folder') or r'C:\FilesTemp'
         criteria = request.form.getlist('criteria')
         # Parse exclusion folders (comma separated)
         exclusion_folders = [f.strip() for f in exclusion_folders.split(',') if f.strip()]
         scan_type = request.form.get('scan_type', 'files')
+        omit_system = bool(request.form.get('omit_system'))
         if not os.path.isdir(scan_folder):
             flash('Scan folder does not exist.', 'error')
             return redirect(url_for('index'))
@@ -92,7 +116,7 @@ def index():
             except Exception as e:
                 flash(f'Could not create move-to folder: {move_to_folder} ({e})', 'error')
                 return redirect(url_for('index'))
-        results, total_bytes = remove_duplicates(scan_folder, exclusion_folders, move_to_folder, criteria, scan_type)
+        results, total_bytes = remove_duplicates(scan_folder, exclusion_folders, move_to_folder, criteria, scan_type, omit_system)
         return render_template('result.html', results=results, total_bytes=total_bytes, move_to_folder=move_to_folder)
     return render_template('index.html')
 

@@ -2,6 +2,21 @@
 
 A modern Python web app to scan a folder (including OneDrive) for duplicate files, preserving the original and moving duplicates to a folder of your choice. Supports advanced criteria, exclusion folders, and file type targeting (pictures, video, audio, or all files). No files are deleted automatically—review and delete or restore as needed.
 
+## Quick Start
+
+1. **Double-click `start_remove_dups.bat`** (recommended)
+   - This will automatically create a virtual environment, install all required dependencies, and start the app.
+   - The app will open in your browser at [http://127.0.0.1:5003/](http://127.0.0.1:5003/)
+
+2. **Manual setup (optional):**
+   ```
+   python -m venv venv
+   venv\Scripts\activate
+   python -m pip install --upgrade pip
+   python -m pip install flask
+   python rundupapp.py
+   ```
+
 ## Features
 - Web-based UI (Flask)
 - Scan by name, size, and/or date
@@ -38,7 +53,7 @@ A modern Python web app to scan a folder (including OneDrive) for duplicate file
 
 ## Requirements
 - Python 3.7+
-- Flask
+- Flask (auto-installed by the batch file)
 
 Install dependencies:
 ```
